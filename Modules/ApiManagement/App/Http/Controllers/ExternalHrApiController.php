@@ -84,6 +84,14 @@ class ExternalHrApiController extends Controller
 
     public function attendanceEmployees(Request $request, AttendanceService $service): JsonResponse
     {
-        return response()->json($service->getTodayAttendanceStatus());
+        $filters = $request->validate([
+            'date' => ['required', 'date_format:Y/m/d'],
+            'personnel_code' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        return response()->json($service->getAttendanceDetails(
+            $filters['date'],
+            $filters['personnel_code'] ?? null
+        ));
     }
 }

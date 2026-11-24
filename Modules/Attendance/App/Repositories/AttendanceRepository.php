@@ -44,26 +44,75 @@ class AttendanceRepository
         return DB::connection($this->connection)->select($sql, $params);
     }
 
-    /** Return only today's attendance flag for each personnel code. */
-    public function getAttendanceStatusForDate(string $date): array
+    /** Return each employee's organization path and latest punch for a date. */
+    public function getAttendanceDetailsForDate(string $date, ?string $personnelCode = null): array
     {
         $sql = "
+            ;WITH DeptTree AS
+            (
+                SELECT
+                    DepartmentID,
+                    ParentID,
+                    Name AS DeptName,
+                    Type AS DeptType,
+                    DepartmentCode,
+                    CompanyID,
+                    0 AS LevelNo,
+                    CAST(Name AS NVARCHAR(2000)) AS DeptPath
+                FROM [Pub].[Department]
+                WHERE ParentID = 0
+
+                UNION ALL
+
+                SELECT
+                    d.DepartmentID,
+                    d.ParentID,
+                    d.Name,
+                    d.Type,
+                    d.DepartmentCode,
+                    d.CompanyID,
+                    dt.LevelNo + 1,
+                    CAST(dt.DeptPath + N' > ' + d.Name AS NVARCHAR(2000))
+                FROM [Pub].[Department] AS d
+                INNER JOIN DeptTree AS dt ON d.ParentID = dt.DepartmentID
+            ),
+            LastAttendance AS
+            (
+                SELECT
+                    a.PersonelID,
+                    a.[Date],
+                    a.[Time],
+                    ROW_NUMBER() OVER (
+                        PARTITION BY a.PersonelID, a.[Date]
+                        ORDER BY a.[Time] DESC
+                    ) AS rn
+                FROM [framework].[Att].[Attendance] AS a
+                WHERE ISNULL(a.Deleted, 0) = 0
+                  AND a.[Date] = ?
+            )
             SELECT
-                P.CodeMask AS personnel_code,
-                CASE WHEN ISNULL(D.PresenceMinutes, 0) > 0
-                    THEN 'present' ELSE 'absent' END AS status
-            FROM [framework].[Prs].[Person] AS P
-            LEFT JOIN (
-                SELECT personelid, SUM(TRY_CONVERT(FLOAT, Value)) AS PresenceMinutes
-                FROM [framework].[Att].[DailyResult]
-                WHERE [date] = ? AND Code = '11251'
-                GROUP BY personelid
-            ) AS D ON D.personelid = P.ID
-            WHERE P.CodeMask IS NOT NULL AND P.CodeMask <> ''
-            ORDER BY P.CodeMask ASC
+                la.[Date] AS attendance_date,
+                p.CodeMask AS personnel_code,
+                dt.DeptPath AS hierarchy,
+                RIGHT('00' + CAST(la.[Time] / 60 AS VARCHAR(2)), 2) + ':' +
+                    RIGHT('00' + CAST(la.[Time] % 60 AS VARCHAR(2)), 2) AS last_attendance_time
+            FROM DeptTree AS dt
+            INNER JOIN [Hmr].[DepartmentPosition] AS dpos
+                ON dpos.DepartmentID = dt.DepartmentID AND dpos.Active = 1
+            INNER JOIN [Hmr].[DepartmentPersonel] AS dpp
+                ON dpp.DepartmentPositionID = dpos.ID AND dpp.Active = 1
+            INNER JOIN [framework].[Prs].[Person] AS p ON dpp.PersonID = p.ID
+            INNER JOIN LastAttendance AS la ON la.PersonelID = p.ID AND la.rn = 1
+            WHERE p.Active = 1
+              AND (? IS NULL OR p.CodeMask = ?)
+            ORDER BY dt.DeptPath, p.DisplayName
         ";
 
-        return DB::connection($this->connection)->select($sql, [$date]);
+        return DB::connection($this->connection)->select($sql, [
+            $date,
+            $personnelCode,
+            $personnelCode,
+        ]);
     }
 
 
