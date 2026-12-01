@@ -9,6 +9,7 @@ Route::middleware(['api', 'auth:sanctum', 'permission:hr.manage'])
     ->name('api-management.')
     ->group(function () {
         Route::get('/clients', [ApiClientController::class, 'index'])->name('clients.index');
+        Route::get('/units', [ApiClientController::class, 'units'])->name('units.index');
         Route::post('/clients', [ApiClientController::class, 'store'])->name('clients.store');
         Route::delete('/clients/{token}', [ApiClientController::class, 'destroy'])->whereNumber('token')->name('clients.destroy');
     });

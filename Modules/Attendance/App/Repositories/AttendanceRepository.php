@@ -45,8 +45,15 @@ class AttendanceRepository
     }
 
     /** Return each employee's organization path and latest punch for a date. */
-    public function getAttendanceDetailsForDate(string $date, ?string $personnelCode = null): array
+    public function getAttendanceDetailsForDate(string $date, ?string $personnelCode = null, array $departmentIds = []): array
     {
+        $departmentFilter = '';
+        $bindings = [$date];
+        if ($departmentIds !== []) {
+            $departmentFilter = ' AND dt.DepartmentID IN (' . implode(',', array_fill(0, count($departmentIds), '?')) . ')';
+            $bindings = array_merge($bindings, $departmentIds);
+        }
+
         $sql = "
             ;WITH DeptTree AS
             (
@@ -105,14 +112,11 @@ class AttendanceRepository
             INNER JOIN LastAttendance AS la ON la.PersonelID = p.ID AND la.rn = 1
             WHERE p.Active = 1
               AND (? IS NULL OR p.CodeMask = ?)
+              {$departmentFilter}
             ORDER BY dt.DeptPath, p.DisplayName
         ";
 
-        return DB::connection($this->connection)->select($sql, [
-            $date,
-            $personnelCode,
-            $personnelCode,
-        ]);
+        return DB::connection($this->connection)->select($sql, array_merge($bindings, [$personnelCode, $personnelCode]));
     }
 
 

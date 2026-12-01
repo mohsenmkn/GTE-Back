@@ -49,12 +49,22 @@ class AttendanceService
     }
 
     /** Return hierarchy and the latest attendance time for the requested date. */
-    public function getAttendanceDetails(string $date, ?string $personnelCode = null): array
+    public function getAttendanceDetails(string $date, ?string $personnelCode = null, array $departmentIds = []): array
     {
         return [
             'date' => $date,
-            'data' => $this->repository->getAttendanceDetailsForDate($date, $personnelCode),
+            'data' => $departmentIds === [] && $this->currentAccessTokenHasUnitScope()
+                ? []
+                : $this->repository->getAttendanceDetailsForDate($date, $personnelCode, $departmentIds),
         ];
+    }
+
+    private function currentAccessTokenHasUnitScope(): bool
+    {
+        $token = auth()->user()?->currentAccessToken();
+
+        return $token && !($token instanceof \Laravel\Sanctum\TransientToken)
+            && collect($token->abilities ?? [])->contains(fn ($ability) => str_starts_with($ability, 'hr:attendance:unit:'));
     }
 
     /**
