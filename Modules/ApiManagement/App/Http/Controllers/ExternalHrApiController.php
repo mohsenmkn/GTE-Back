@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 use Modules\HR\App\Models\EmployeePosition;
 use Modules\HR\App\Services\OrgChartService;
 use Modules\Attendance\App\Services\AttendanceService;
-use Modules\HR\App\Models\OrganizationalUnit;
 
 class ExternalHrApiController extends Controller
 {
@@ -91,42 +90,22 @@ class ExternalHrApiController extends Controller
         ]);
 
         $token = $request->user()->currentAccessToken();
-        $unitIds = collect($token?->abilities ?? [])
-            ->filter(fn ($ability) => str_starts_with($ability, 'hr:attendance:unit:'))
-            ->map(fn ($ability) => (int) substr($ability, strlen('hr:attendance:unit:')))
+        $abilities = collect($token?->abilities ?? []);
+        if ($abilities->contains(fn ($ability) => str_starts_with($ability, 'hr:attendance:unit:'))) {
+            return response()->json([
+                'message' => 'این توکن با سلسله‌مراتب قبلی صادر شده است؛ برای استفاده از واحدهای کسرا، توکن جدید صادر کنید.',
+            ], 422);
+        }
+
+        $unitIds = $abilities
+            ->filter(fn ($ability) => str_starts_with($ability, 'hr:attendance:kasra-unit:'))
+            ->map(fn ($ability) => (int) substr($ability, strlen('hr:attendance:kasra-unit:')))
             ->filter()
             ->unique()
             ->values()
             ->all();
 
-        $departmentIds = [];
-        if ($unitIds !== []) {
-            $selectedUnits = OrganizationalUnit::query()
-                ->whereIn('id', $unitIds)
-                ->where('is_active', true)
-                ->get(['id', 'path']);
-
-            $scopedUnits = [];
-            if ($selectedUnits->isNotEmpty()) {
-                $scopedUnits = OrganizationalUnit::query()
-                    ->where('is_active', true)
-                    ->where(function ($query) use ($selectedUnits) {
-                        foreach ($selectedUnits as $unit) {
-                            $query->orWhere('id', $unit->id);
-                            if ($unit->path) {
-                                $query->orWhere('path', 'like', rtrim($unit->path, '/') . '/%');
-                            }
-                        }
-                    })
-                    ->whereNotNull('gt_department_id')
-                    ->pluck('gt_department_id')
-                    ->unique()
-                    ->values()
-                    ->all();
-            }
-
-            $departmentIds = $scopedUnits;
-        }
+        $departmentIds = $unitIds;
 
         return response()->json($service->getAttendanceDetails(
             $filters['date'],

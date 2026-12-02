@@ -50,8 +50,24 @@ class AttendanceRepository
         $departmentFilter = '';
         $bindings = [$date];
         if ($departmentIds !== []) {
-            $departmentFilter = ' AND dt.DepartmentID IN (' . implode(',', array_fill(0, count($departmentIds), '?')) . ')';
+            $departmentPlaceholders = implode(',', array_fill(0, count($departmentIds), '?'));
+            $departmentFilter = ' AND dt.DepartmentID IN (SELECT DepartmentID FROM ScopedDepartment)';
             $bindings = array_merge($bindings, $departmentIds);
+            $scopeCte = ",
+            ScopedDepartment AS
+            (
+                SELECT DepartmentID
+                FROM DeptTree
+                WHERE DepartmentID IN ({$departmentPlaceholders})
+
+                UNION ALL
+
+                SELECT child.DepartmentID
+                FROM DeptTree AS child
+                INNER JOIN ScopedDepartment AS parent ON child.ParentID = parent.DepartmentID
+            )";
+        } else {
+            $scopeCte = '';
         }
 
         $sql = "
@@ -97,6 +113,7 @@ class AttendanceRepository
                 WHERE ISNULL(a.Deleted, 0) = 0
                   AND a.[Date] = ?
             )
+            {$scopeCte}
             SELECT
                 la.[Date] AS attendance_date,
                 p.CodeMask AS personnel_code,
@@ -109,11 +126,12 @@ class AttendanceRepository
             INNER JOIN [Hmr].[DepartmentPersonel] AS dpp
                 ON dpp.DepartmentPositionID = dpos.ID AND dpp.Active = 1
             INNER JOIN [framework].[Prs].[Person] AS p ON dpp.PersonID = p.ID
-            INNER JOIN LastAttendance AS la ON la.PersonelID = p.ID AND la.rn = 1
+            LEFT JOIN LastAttendance AS la ON la.PersonelID = p.ID AND la.rn = 1
             WHERE p.Active = 1
               AND (? IS NULL OR p.CodeMask = ?)
               {$departmentFilter}
             ORDER BY dt.DeptPath, p.DisplayName
+            OPTION (MAXRECURSION 100)
         ";
 
         return DB::connection($this->connection)->select($sql, array_merge($bindings, [$personnelCode, $personnelCode]));

@@ -64,7 +64,10 @@ class AttendanceService
         $token = auth()->user()?->currentAccessToken();
 
         return $token && !($token instanceof \Laravel\Sanctum\TransientToken)
-            && collect($token->abilities ?? [])->contains(fn ($ability) => str_starts_with($ability, 'hr:attendance:unit:'));
+            && collect($token->abilities ?? [])->contains(fn ($ability) =>
+                str_starts_with($ability, 'hr:attendance:unit:')
+                || str_starts_with($ability, 'hr:attendance:kasra-unit:')
+            );
     }
 
     /**
