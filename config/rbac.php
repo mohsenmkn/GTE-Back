@@ -12,22 +12,12 @@ return [
         'dashboard' => ['view'],
         'auth' => ['manage', 'view_users'],
         'users' => ['read', 'create', 'update', 'delete'],
-        'projects' => ['view','read', 'create', 'update', 'delete'],
-        'tasks' => ['read', 'create', 'update', 'delete'],
-        'contracts' => ['read', 'create', 'update', 'delete'],
-        'contractors' => ['read', 'create', 'update', 'delete'],
         'roles' => ['read', 'create', 'update', 'delete'],
-        'budget' => ['read', 'create', 'update', 'delete'],
-        'pettycash'=>['read', 'create', 'update', 'delete'],
-        'document'=>['read', 'create', 'update', 'delete'],
-        'warehouse'=>['read', 'create', 'update', 'delete'],
-        'wbs'=>['read', 'create', 'update', 'delete'],
         'permissions'=>['read', 'create', 'update', 'delete'],
-        'Material'=>['read', 'create', 'update', 'delete'],
+
         'categories'=>['read', 'create', 'update', 'delete'],
         'transactions'=>['read', 'create', 'delete'],
-        'stock'=>['view', 'create', 'update', 'delete'],
-        'low-stock'=>['view', 'create', 'update', 'delete'],
+
         'consumption'=>['view'],
         'AdminPayroll'=>['view'],
         'Payroll'=>['view'],
@@ -41,6 +31,7 @@ return [
         'complaintcategories' => ['read', 'create', 'update', 'delete'],
         'complaintstatistics' => ['view'],
         'hr' => ['view', 'manage'],
+        'hr_archive' => ['view', 'manage'],
         'virtual_secretariat' => ['view', 'manage', 'create_request', 'view_requests', 'manage_templates'],
         'workflow_dashboard' => [
             'view',           // مشاهده داشبورد
@@ -86,25 +77,6 @@ return [
         'equipment_costs' => ['view', 'export', 'manage'],
 
 
-        'trip_expense' => [
-            'view',                    // مشاهده کلی ماژول
-            'manage',                  // مدیریت کامل (فقط ادمین)
-            'create_trip',             // ثبت سفر جدید
-            'view_trips',              // مشاهده لیست سفرها
-            'create_expense',          // ثبت هزینه
-            'view_expenses',           // مشاهده هزینه‌ها
-            'approve_expense',         // تایید هزینه
-            'reject_expense',          // رد هزینه
-            'manage_trucks',           // مدیریت کامیون‌ها
-            'manage_limits',           // مدیریت سقف هزینه‌ها
-            'manage_categories',       // مدیریت دسته‌بندی‌ها
-            'manage_assignments_trucks',   // ✅ جدید: مدیریت اختصاص راننده به کامیون
-            'view_reports',        // ✅ جدید: مشاهده گزارش‌ها
-            'export_reports',      // ✅ جدید: خروجی گزارش‌ها
-
-        ],
-
-
         // ═══════ ماژول پیش‌انبار ═══════
         'pre_warehouse' => [
             'view',                 // مشاهده لیست و جزئیات خریدها
@@ -138,16 +110,7 @@ return [
             'auth'      => 'احراز هویت',
             'permissions'=>'دسترسی ها',
             'users'     => 'مدیریت کاربران',
-            'projects'  => 'مدیریت پروژه‌ها',
-            'tasks'     => 'مدیریت وظایف',
-            'contracts' => 'قراردادها',
-            'pettycash' => 'تنخواه گردان',
-            'warehouse' => 'انبارداری',
             'roles'     => 'نقش‌ها و دسترسی‌ها',
-            'contractors' =>'مدیریت پیمانکاران',
-            'document'=>' اسناد و مدارک',
-            'budget' =>'بودجه',
-            'wbs'=>'ساختار شکست',
             'Material'=>'کالاها',
             'categories'=>'دسته بندی کالا',
             'transactions'=>'تراکنش های انبار',
@@ -165,6 +128,7 @@ return [
             'complaintcategories' => 'دسته‌بندی شکایات',
             'complaintstatistics' => 'داشبورد آماری شکایات',
             'hr'=>'منابع انسانی',
+            'hr_archive'=>'بایگانی مدارک پرسنلی',
             'virtual_secretariat' => 'دبیرخانه مجازی',
             'workflow_dashboard' => 'داشبورد فرآیندها',
             'complaintmanagers' => 'مسئولین پیگیری شکایات',  // ✅ جدید
@@ -179,7 +143,6 @@ return [
 
             'pre_warehouse' => 'پیش‌انبار',
 // اضافه کردن به بخش 'labels.module_names':
-            'trip_expense' => 'هزینه‌های سفر رانندگان',
 
             // در بخش labels.actions
             'template_manage' => 'مدیریت تمپلیت سوالات',
@@ -252,8 +215,6 @@ return [
             'manage_limits'     => 'مدیریت سقف هزینه‌ها',
             'manage_categories' => 'مدیریت دسته‌بندی‌ها',
             'manage_assignments_trucks' => 'مدیریت اختصاص راننده به کامیون',
-            'view_reports_trip_expense'   => 'مشاهده گزارش‌ها',
-            'export_reports_trip_expense' => 'خروجی گزارش‌ها',
         ],
     ]
 

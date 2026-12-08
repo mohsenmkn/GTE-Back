@@ -315,6 +315,7 @@ class AuthController extends Controller
                 'mobile' => $user->mobile ?? null,
                 'personnel_code'=> $user->personnel_code ?? null,
                 'email' => $user->email ?? null,
+                'avatar' => $user->avatar ? Storage::disk('public')->url($user->avatar) : null,
                 'roles' => $user->getRoleNames()->values(),
                 'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
@@ -336,6 +337,7 @@ class AuthController extends Controller
         $profile['mobile'] = $user->mobile;
         $profile['national_code'] = $user->national_code;
         $profile['personnel_code'] = $user->personnel_code;
+        $profile['avatar'] = $user->avatar;
         $profile['login_count'] = LoginActivity::where('user_id', $user->id)->count();
         $profile['days_since_join'] = now()->diffInDays($user->created_at);
 

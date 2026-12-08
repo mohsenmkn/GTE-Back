@@ -28,12 +28,30 @@ class EmployeeRelative extends Model
         'description',
         'effective_date',
         'synced_at',
+        'birth_place',
+        'birth_issue_place',
+        'phone',
+        'address',
+        'marriage_date',
+        'divorce_date',
+        'child_birth_date',
+        'death_date',
+        'archive_dependent_active',
+        'archive_is_divorced',
+        'archive_is_deceased',
     ];
 
     protected $casts = [
         'birth_date'     => 'date',
         'effective_date' => 'date',
         'synced_at'      => 'datetime',
+        'marriage_date' => 'date:Y-m-d',
+        'divorce_date' => 'date:Y-m-d',
+        'child_birth_date' => 'date:Y-m-d',
+        'death_date' => 'date:Y-m-d',
+        'archive_dependent_active' => 'boolean',
+        'archive_is_divorced' => 'boolean',
+        'archive_is_deceased' => 'boolean',
     ];
 
     // ─────────────────────────────────────────────

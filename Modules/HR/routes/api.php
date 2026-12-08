@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\HR\App\Http\Controllers\EmployeeController;
+use Modules\HR\App\Http\Controllers\EmployeeArchiveController;
 use Modules\HR\App\Http\Controllers\HRDashboardController;
 use Modules\HR\App\Http\Controllers\OrganizationalPositionController;
 use Modules\HR\App\Http\Controllers\OrganizationalUnitController;
@@ -22,6 +23,17 @@ use Modules\User\App\Http\Controllers\UserController;
 */
 
 Route::middleware(['auth:sanctum', 'user.can_login'])->prefix('v1/hr')->name('hr.')->group(function () {
+    Route::prefix('archive')->name('archive.')->group(function () {
+        Route::get('/employees', [EmployeeArchiveController::class, 'employees'])->middleware('permission:hr_archive.view');
+        Route::get('/report', [EmployeeArchiveController::class, 'report'])->middleware('permission:hr_archive.view');
+        Route::get('/employees/{user}', [EmployeeArchiveController::class, 'show'])->whereNumber('user')->middleware('permission:hr_archive.view');
+        Route::put('/employees/{user}/profile', [EmployeeArchiveController::class, 'updateProfile'])->whereNumber('user')->middleware('permission:hr_archive.manage');
+        Route::post('/employees/{user}/insurance-records', [EmployeeArchiveController::class, 'storeInsuranceRecord'])->whereNumber('user')->middleware('permission:hr_archive.manage');
+        Route::put('/employees/{user}/relatives/{relative}', [EmployeeArchiveController::class, 'updateRelative'])->whereNumber('user')->whereNumber('relative')->middleware('permission:hr_archive.manage');
+        Route::post('/employees/{user}/documents', [EmployeeArchiveController::class, 'upload'])->whereNumber('user')->middleware('permission:hr_archive.manage');
+        Route::get('/employees/{user}/documents/{document}', [EmployeeArchiveController::class, 'download'])->whereNumber('user')->whereNumber('document')->middleware('permission:hr_archive.view');
+        Route::delete('/employees/{user}/documents/{document}', [EmployeeArchiveController::class, 'destroy'])->whereNumber('user')->middleware('permission:hr_archive.manage');
+    });
     // ─────────────────────────────────────────────
     //  چارت سازمانی
     // ─────────────────────────────────────────────

@@ -119,7 +119,7 @@ class EmployeeService
      * آخرین سابقه بیمه تأمین اجتماعی از گستراب.
      * شماره بیمه در این سامانه در ستون Code جدول EmployeeRelatedOrganization ذخیره شده است.
      */
-    private function getEmployeeInsuranceInfo(?int $employeeId): ?array
+    public function getEmployeeInsuranceInfo(?int $employeeId): ?array
     {
         if (!$employeeId) {
             return null;
