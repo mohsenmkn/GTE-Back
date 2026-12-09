@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class EmployeeArchiveProfile extends Model
 {
     protected $fillable = [
-        'birth_certificate_serial', 'national_card_serial', 'birth_place', 'birth_issue_place',
+        'user_id', 'birth_certificate_serial', 'national_card_serial', 'birth_place', 'birth_issue_place',
         'phone', 'address', 'marriage_date', 'divorce_date',
     ];
 
