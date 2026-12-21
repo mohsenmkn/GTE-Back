@@ -4,6 +4,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Attendance\App\Http\Controllers\AttendanceController;
+use Modules\Attendance\App\Http\Controllers\AttendanceManagementController;
 
 Route::middleware(['auth:sanctum', 'user.can_login'])->prefix('v1')->name('api.')->group(function () {
     // خلاصه تردد کاربر فعلی
@@ -19,5 +20,21 @@ Route::middleware(['auth:sanctum', 'user.can_login'])->prefix('v1')->name('api.'
         Route::get('attendance/employees/{personnelCode}/months', [AttendanceController::class, 'availableMonths']);  // 🔑 جدید
 
     });
+
+    Route::middleware(['permission:attendance_management.view'])->group(function () {
+        Route::get('attendance-management/{personnelCode}', [AttendanceManagementController::class, 'index']);
+    });
+    Route::middleware(['permission:attendance_management.create'])->post(
+        'attendance-management/{personnelCode}',
+        [AttendanceManagementController::class, 'store']
+    );
+    Route::middleware(['permission:attendance_management.update'])->put(
+        'attendance-management/{personnelCode}',
+        [AttendanceManagementController::class, 'update']
+    );
+    Route::middleware(['permission:attendance_management.delete'])->delete(
+        'attendance-management/{personnelCode}',
+        [AttendanceManagementController::class, 'destroy']
+    );
 
 });

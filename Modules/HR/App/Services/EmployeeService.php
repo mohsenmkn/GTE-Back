@@ -228,16 +228,44 @@ class EmployeeService
     /**
      * اطلاعات استخدام از گستراب
      */
-    private function getEmploymentInfo(?int $employeeId): ?array
+    public function getEmploymentInfo(?int $employeeId): ?array
     {
         if (!$employeeId) return null;
 
         try {
-            $employee = DB::connection('gtarabar')
-                ->table('HCM3.Employee')
-                ->where('EmployeeID', $employeeId)
-                ->select('EmploymentNumber', 'CreationDate', 'Status', 'DeathDate')
-                ->first();
+            $connection = DB::connection('gtarabar');
+            $issuePlaceColumn = null;
+            try {
+                $partyColumns = collect($connection->select(
+                    'SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+                    ['GNR3', 'Party']
+                ))->pluck('COLUMN_NAME')->map(fn ($column) => strtolower($column));
+                $issuePlaceColumn = collect(['IDIssuePlaceRef', 'IssuePlaceRef', 'IDIssueRegionalDivisionRef', 'BirthIssuePlaceRef'])
+                    ->first(fn ($column) => $partyColumns->contains(strtolower($column)));
+            } catch (\Throwable $e) {
+                // Older or restricted SQL Server accounts may not expose schema metadata.
+            }
+
+            $query = $connection->table('HCM3.Employee as e')
+                ->leftJoin('GNR3.Party as p', 'p.PartyID', '=', 'e.PartyRef')
+                ->leftJoin('GNR3.RegionalDivision as birthPlace', 'birthPlace.RegionalDivisionID', '=', 'p.BirthPlaceRef')
+                ->where('e.EmployeeID', $employeeId)
+                ->select([
+                    'e.EmploymentNumber', 'e.CreationDate', 'e.Status', 'e.DeathDate',
+                    'p.IDSerial as birth_certificate_serial',
+                    'issuePlace.Name as birth_issue_place',
+                ]);
+
+            if ($issuePlaceColumn) {
+                $query->leftJoin('GNR3.RegionalDivision as issuePlace', 'issuePlace.RegionalDivisionID', '=', "p.{$issuePlaceColumn}")
+                    ->addSelect('issuePlace.Title as birth_issue_place');
+            } else {
+                // BirthPlaceRef is the Gtarabar reference available in the current Party schema.
+                // Use it as the issue-place value when no dedicated issue-place column exists.
+                $query->addSelect('birthPlace.Name as birth_issue_place');
+            }
+
+            $employee = $query->first();
 
             if (!$employee) return null;
 
@@ -251,6 +279,9 @@ class EmployeeService
             return [
                 'employment_number'   => $employee->EmploymentNumber,
                 'employment_date'     => $employee->CreationDate,
+                'birth_certificate_serial' => $employee->birth_certificate_serial,
+                'birth_place'         => $employee->birth_place,
+                'birth_issue_place'   => $employee->birth_issue_place,
                 'last_statute_date'   => $statute?->IssueDate,
                 'last_statute_number' => $statute?->Number,
                 'is_active'           => $this->determineActiveStatus($employee, $statute),

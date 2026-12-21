@@ -61,6 +61,7 @@ class EmployeeArchiveController extends Controller
         $position = EmployeePosition::with('user', 'unit')->where('user_id', $user)->firstOrFail();
         $employee = $position->user;
         $profile = EmployeeArchiveProfile::firstOrNew(['user_id' => $employee->id]);
+        $identity = $this->archiveIdentityData(app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id));
         $relatives = EmployeeRelative::where('user_id', $employee->id)->ordered()->get();
         $documents = EmployeeArchiveDocument::where('user_id', $employee->id)->latest()->get()
             ->map(fn ($doc) => $this->documentPayload($doc));
@@ -77,7 +78,7 @@ class EmployeeArchiveController extends Controller
                 'mobile' => $employee->mobile,
                 'unit' => $employee->employeePosition?->unit?->title,
             ],
-            'profile' => $profile,
+            'profile' => array_merge($profile->toArray(), array_filter($identity, fn ($value) => $value !== null && $value !== '')),
             'relatives' => $relatives,
             'documents' => $documents,
             'insurance_system' => app(EmployeeService::class)->getEmployeeInsuranceInfo($position->gt_employee_id),
@@ -119,7 +120,7 @@ class EmployeeArchiveController extends Controller
 
     public function updateProfile(Request $request, int $user): JsonResponse
     {
-        EmployeePosition::where('user_id', $user)->firstOrFail();
+        $position = EmployeePosition::where('user_id', $user)->firstOrFail();
         $data = $request->validate([
             'birth_certificate_serial' => 'nullable|string|max:100',
             'national_card_serial' => 'nullable|string|max:100',
@@ -132,7 +133,8 @@ class EmployeeArchiveController extends Controller
         ]);
 
         $profile = EmployeeArchiveProfile::updateOrCreate(['user_id' => $user], $data);
-        return response()->json(['profile' => $profile]);
+        $identity = $this->archiveIdentityData(app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id));
+        return response()->json(['profile' => array_merge($profile->toArray(), array_filter($identity, fn ($value) => $value !== null && $value !== ''))]);
     }
 
     public function updateRelative(Request $request, int $user, int $relative): JsonResponse
@@ -275,6 +277,15 @@ class EmployeeArchiveController extends Controller
             'mime_type' => $doc->mime_type, 'size' => $doc->size,
             'document_date' => $doc->document_date, 'description' => $doc->description,
             'created_at' => $doc->created_at,
+        ];
+    }
+
+    private function archiveIdentityData(?array $employment): array
+    {
+        return [
+            'birth_certificate_serial' => $employment['birth_certificate_serial'] ?? null,
+            'birth_place' => $employment['birth_place'] ?? null,
+            'birth_issue_place' => $employment['birth_issue_place'] ?? null,
         ];
     }
 }

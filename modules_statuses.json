@@ -19,5 +19,6 @@
     "WarehouseGtrabar": true,
     "Finance": true,
     "PreWarehouse": true,
-    "ApiManagement": true
+    "ApiManagement": true,
+    "ContractorAttendance": true
 }

@@ -20,4 +20,4 @@ yarn-error.log
 /releases
 /shared
 config/cors.php
-config/database.php
+

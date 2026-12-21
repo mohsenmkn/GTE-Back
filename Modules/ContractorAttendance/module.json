@@ -1,0 +1,9 @@
+{
+  "name": "ContractorAttendance",
+  "alias": "contractorattendance",
+  "description": "Contractor attendance management",
+  "keywords": [],
+  "priority": 0,
+  "providers": ["Modules\\ContractorAttendance\\App\\Providers\\ContractorAttendanceServiceProvider"],
+  "files": []
+}
