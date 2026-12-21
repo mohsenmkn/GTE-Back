@@ -103,8 +103,10 @@ return [
             'charset'  => 'utf8',
             'prefix'   => '',
             'collation' => 'Persian_100_CI_AI_SC',
-            'TrustServerCertificate' => true,  // 🔑 مهم برای SSL
-            'Encrypt' => true,                  // 🔑 رمزنگاری اتصال
+            ... (filter_var(env('GTARABAR_ENCRYPT', false), FILTER_VALIDATE_BOOLEAN) ? [
+                'encrypt' => 'yes',
+                'trust_server_certificate' => filter_var(env('GTARABAR_TRUST_SERVER_CERTIFICATE', true), FILTER_VALIDATE_BOOLEAN),
+            ] : []),
             'options'  => [
                 PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 30,
                 PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
@@ -121,13 +123,16 @@ return [
             'charset'  => 'utf8',
             'prefix'   => '',
             'collation' => 'Persian_100_CI_AI_SC',
-            'TrustServerCertificate' => true,  // 🔑 مهم برای SSL
-            'Encrypt' => true,                  // 🔑 رمزنگاری اتصال
+            ... (filter_var(env('KASRA_ENCRYPT', false), FILTER_VALIDATE_BOOLEAN) ? [
+                'encrypt' => 'yes',
+                'trust_server_certificate' => filter_var(env('KASRA_TRUST_SERVER_CERTIFICATE', true), FILTER_VALIDATE_BOOLEAN),
+            ] : []),
             'options'  => [
                 PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 30,
                 PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
             ],
         ],
+
 
         'kasraunis' => [
             'driver'   => 'sqlsrv',
@@ -139,8 +144,10 @@ return [
             'charset'  => 'utf8',
             'prefix'   => '',
             'collation' => 'Persian_100_CI_AI_SC',
-            'TrustServerCertificate' => true,  // 🔑 مهم برای SSL
-            'Encrypt' => true,                  // 🔑 رمزنگاری اتصال
+            ... (filter_var(env('KASRA_ENCRYPT', false), FILTER_VALIDATE_BOOLEAN) ? [
+                'encrypt' => 'yes',
+                'trust_server_certificate' => filter_var(env('KASRA_TRUST_SERVER_CERTIFICATE', true), FILTER_VALIDATE_BOOLEAN),
+            ] : []),
             'options'  => [
                 PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 30,
                 PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
