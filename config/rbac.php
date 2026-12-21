@@ -34,13 +34,6 @@ return [
         'complaintstatistics' => ['view'],
         'hr' => ['view', 'manage'],
         'hr_archive' => ['view', 'manage'],
-        'virtual_secretariat' => ['view', 'manage', 'create_request', 'view_requests', 'manage_templates'],
-        'workflow_dashboard' => [
-            'view',           // مشاهده داشبورد
-            'view_all',       // مشاهده همه فرآیندها (ادمین)
-            'view_department',// مشاهده فرآیندهای واحد
-            'export',         // خروجی Excel
-        ],
         //شکایات
         'complaintmanagers' => ['read', 'create', 'update', 'delete'],  // ✅ جدید
 
@@ -63,41 +56,11 @@ return [
         'groups' => ['read', 'create', 'update', 'delete', 'assign_users'],
 
 
-        // ✅ ماژول جدید: Warehouse_Gtrabar
-        'warehouse_gtrabar' => [
-            'view',           // مشاهده کلی ماژول
-            'manage',         // مدیریت کامل
-            'stock_view',     // مشاهده موجودی انبار
-            'equipment_view', // مشاهده تجهیزات
-            'equipment_manage', // مدیریت تجهیزات (ایجاد، ویرایش، حذف)
-            'part_trace_view', // مشاهده ردیابی قطعات
-            'part_trace_manage', // مدیریت نصب/خروج قطعات
-        ],
 
 
         'finance' => ['view', 'manage'],
         'equipment_costs' => ['view', 'export', 'manage'],
 
-
-        // ═══════ ماژول پیش‌انبار ═══════
-        'pre_warehouse' => [
-            'view',                 // مشاهده لیست و جزئیات خریدها
-            'view_all_warehouse',                  // ✅ جدید: مشاهده همه خریدها (بدون فیلتر واحد)
-            'commercial_create',    // ثبت خرید جدید (واحد بازرگانی)
-            'commercial_finalize',  // نهایی‌سازی خرید و آماده‌سازی رسید (واحد بازرگانی)
-            'warehouse_allocate',   // تخصیص کالا به انبارهای مختلف (واحد انبار)
-            'warehouse_receive',    // تأیید یا رد دریافت فیزیکی کالا (انبار مقصد)
-            'custodian_approve',    // تأیید یا رد نهایی توسط متولی کالا
-            'location_assign',      // تعیین محل نگهداری دقیق در انبار
-            'history_view',         // مشاهده تاریخچه و لاگ تغییرات
-            'item_manage',       // ✅ جدید
-            'warehouse_manage',  // ✅ جدید
-            'warehouse_approve',      // ✅ جدید: تایید/رد انبار کلی
-            'warehouse_receipt',       // ✅ جدید: ورود رسید انبار
-            'custodian_approve',  // ✅ تغییر نام از custodian_final_approve
-            'commercial_voucher',      // ✅ جدید: ورود حواله بازرگانی
-            'warehouse_return_schedule',
-        ],
 
 
 
