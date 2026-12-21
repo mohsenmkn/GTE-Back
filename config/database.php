@@ -102,7 +102,6 @@ return [
             'password' => env('GTARABAR_PASSWORD', ''),
             'charset'  => 'utf8',
             'prefix'   => '',
-            'prefix' => '',
             'prefix_indexes' => true,
             'encrypt' => env('GTARABAR_ENCRYPT', 'false'),
             'trust_server_certificate' => env('GTARABAR_TRUST_SERVER_CERTIFICATE', 'true'),
@@ -117,15 +116,9 @@ return [
             'password' => env('KASRA_PASSWORD', '2951402Fat@@'),
             'charset'  => 'utf8',
             'prefix'   => '',
-            'collation' => 'Persian_100_CI_AI_SC',
-            ... (filter_var(env('KASRA_ENCRYPT', false), FILTER_VALIDATE_BOOLEAN) ? [
-                'encrypt' => 'yes',
-                'trust_server_certificate' => filter_var(env('KASRA_TRUST_SERVER_CERTIFICATE', true), FILTER_VALIDATE_BOOLEAN),
-            ] : []),
-            'options'  => [
-                PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 30,
-                PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
-            ],
+            'prefix_indexes' => true,
+            'encrypt' => env('GTARABAR_ENCRYPT', 'false'),
+            'trust_server_certificate' => env('GTARABAR_TRUST_SERVER_CERTIFICATE', 'true'),
         ],
 
 
@@ -138,15 +131,9 @@ return [
             'password' => env('KASRA_PASSWORD', '2951402Fat@@'),
             'charset'  => 'utf8',
             'prefix'   => '',
-            'collation' => 'Persian_100_CI_AI_SC',
-            ... (filter_var(env('KASRA_ENCRYPT', false), FILTER_VALIDATE_BOOLEAN) ? [
-                'encrypt' => 'yes',
-                'trust_server_certificate' => filter_var(env('KASRA_TRUST_SERVER_CERTIFICATE', true), FILTER_VALIDATE_BOOLEAN),
-            ] : []),
-            'options'  => [
-                PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 30,
-                PDO::SQLSRV_ATTR_ENCODING => PDO::SQLSRV_ENCODING_UTF8,
-            ],
+            'prefix_indexes' => true,
+            'encrypt' => env('GTARABAR_ENCRYPT', 'false'),
+            'trust_server_certificate' => env('GTARABAR_TRUST_SERVER_CERTIFICATE', 'true'),
         ],
 
             'sqlsrv_automation' => [
