@@ -23,7 +23,7 @@ class EmployeeArchiveController extends Controller
         'dependent_death_certificate', 'education_degree', 'degree_authenticity',
         'training_inhouse_certificate', 'training_external_certificate',
         'medical_pre_employment', 'medical_periodic', 'medical_job_change',
-        'medical_sick_leave', 'medical_psychological', 'criminal_record_clearance',
+        'medical_sick_leave', 'medical_psychological', 'employment_contract', 'criminal_record_clearance',
         'addiction_clearance', 'other',
     ];
 
@@ -61,13 +61,18 @@ class EmployeeArchiveController extends Controller
         $position = EmployeePosition::with('user', 'unit')->where('user_id', $user)->firstOrFail();
         $employee = $position->user;
         $profile = EmployeeArchiveProfile::firstOrNew(['user_id' => $employee->id]);
-        $identity = $this->archiveIdentityData(app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id));
+        $employment = app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id, (string) $position->personnel_code);
+        $identity = $this->archiveIdentityData($employment);
         $relatives = EmployeeRelative::where('user_id', $employee->id)->ordered()->get();
         $documents = EmployeeArchiveDocument::where('user_id', $employee->id)->latest()->get()
             ->map(fn ($doc) => $this->documentPayload($doc));
 
         $requiredTypes = ['birth_certificate', 'national_card', 'military_service', 'personnel_photo'];
         $present = $documents->whereNull('relative_id')->pluck('document_type')->unique()->all();
+        $expectedContractYears = $this->expectedContractYears($employment['employment_date'] ?? null);
+        $uploadedContractYears = $documents->where('document_type', 'employment_contract')
+            ->pluck('contract_year')->filter()->unique()->map(fn ($year) => (int) $year)->values();
+        $missingContractYears = array_values(array_diff($expectedContractYears, $uploadedContractYears->all()));
 
         return response()->json([
             'employee' => [
@@ -81,6 +86,12 @@ class EmployeeArchiveController extends Controller
             'profile' => array_merge($profile->toArray(), array_filter($identity, fn ($value) => $value !== null && $value !== '')),
             'relatives' => $relatives,
             'documents' => $documents,
+            'contracts' => [
+                'expected_years' => $expectedContractYears,
+                'uploaded_years' => $uploadedContractYears,
+                'missing_years' => $missingContractYears,
+                'missing_count' => count($missingContractYears),
+            ],
             'insurance_system' => app(EmployeeService::class)->getEmployeeInsuranceInfo($position->gt_employee_id),
             'insurance_records' => EmployeeArchiveInsuranceRecord::where('user_id', $employee->id)
                 ->latest('inquiry_date')->get(),
@@ -133,7 +144,7 @@ class EmployeeArchiveController extends Controller
         ]);
 
         $profile = EmployeeArchiveProfile::updateOrCreate(['user_id' => $user], $data);
-        $identity = $this->archiveIdentityData(app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id));
+        $identity = $this->archiveIdentityData(app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id, (string) $position->personnel_code));
         return response()->json(['profile' => array_merge($profile->toArray(), array_filter($identity, fn ($value) => $value !== null && $value !== ''))]);
     }
 
@@ -184,6 +195,7 @@ class EmployeeArchiveController extends Controller
         EmployeePosition::where('user_id', $user)->firstOrFail();
         $data = $request->validate([
             'document_type' => 'required|in:' . implode(',', self::DOCUMENT_TYPES),
+            'contract_year' => 'required_if:document_type,employment_contract|nullable|integer|min:1|max:100',
             'relative_id' => 'nullable|integer|exists:employee_relatives,id',
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'document_date' => 'nullable|date',
@@ -193,7 +205,14 @@ class EmployeeArchiveController extends Controller
             abort_unless(in_array($data['file']->getMimeType(), ['image/jpeg', 'image/png'], true), 422, 'عکس پرسنلی باید JPG یا PNG باشد.');
         }
         if (!empty($data['relative_id'])) {
+            abort_if($data['document_type'] === 'employment_contract', 422, 'قرارداد باید به پرونده اصلی پرسنل متصل باشد.');
             EmployeeRelative::where('user_id', $user)->findOrFail($data['relative_id']);
+        }
+        if ($data['document_type'] === 'employment_contract') {
+            $position = EmployeePosition::where('user_id', $user)->firstOrFail();
+            $employment = app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id, (string) $position->personnel_code);
+            $expectedYears = $this->expectedContractYears($employment['employment_date'] ?? null);
+            abort_if(!in_array((int) $data['contract_year'], $expectedYears, true), 422, 'سال قرارداد خارج از سابقه استخدام پرسنل است.');
         }
 
         $file = $data['file'];
@@ -202,6 +221,7 @@ class EmployeeArchiveController extends Controller
             'user_id' => $user,
             'relative_id' => $data['relative_id'] ?? null,
             'document_type' => $data['document_type'],
+            'contract_year' => $data['contract_year'] ?? null,
             'original_name' => $file->getClientOriginalName(),
             'disk_path' => $path,
             'mime_type' => $file->getMimeType(),
@@ -274,6 +294,7 @@ class EmployeeArchiveController extends Controller
         return [
             'id' => $doc->id, 'user_id' => $doc->user_id, 'relative_id' => $doc->relative_id,
             'document_type' => $doc->document_type, 'original_name' => $doc->original_name,
+            'contract_year' => $doc->contract_year,
             'mime_type' => $doc->mime_type, 'size' => $doc->size,
             'document_date' => $doc->document_date, 'description' => $doc->description,
             'created_at' => $doc->created_at,
@@ -287,5 +308,20 @@ class EmployeeArchiveController extends Controller
             'birth_place' => $employment['birth_place'] ?? null,
             'birth_issue_place' => $employment['birth_issue_place'] ?? null,
         ];
+    }
+
+    private function expectedContractYears($employmentDate): array
+    {
+        if (!$employmentDate) return [];
+
+        try {
+            $start = Carbon::parse($employmentDate)->startOfDay();
+        } catch (\Throwable $e) {
+            return [];
+        }
+        if ($start->isFuture()) return [];
+
+        $years = max(1, (int) $start->diffInYears(now()->startOfDay()));
+        return range(1, $years);
     }
 }

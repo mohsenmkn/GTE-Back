@@ -228,66 +228,71 @@ class EmployeeService
     /**
      * اطلاعات استخدام از گستراب
      */
-    public function getEmploymentInfo(?int $employeeId): ?array
+    public function getEmploymentInfo(?int $employeeId, ?string $personnelCode = null): ?array
     {
-        if (!$employeeId) return null;
+        if (!$employeeId && !$personnelCode) return null;
 
         try {
             $connection = DB::connection('gtarabar');
-            $issuePlaceColumn = null;
+            // Code is the personnel code in Gtarabar; keep this base lookup independent
+            // from optional Party/RegionalDivision joins so CreationDate is still returned.
+            $query = $connection->table('HCM3.Employee')
+                ->select('EmployeeID', 'EmploymentNumber', 'CreationDate', 'Status', 'DeathDate', 'PartyRef');
+            if ($personnelCode !== null && $personnelCode !== '') {
+                $query->where('Code', $personnelCode);
+            } else {
+                $query->where('EmployeeID', $employeeId);
+            }
+            $employee = $query->first();
+            if (!$employee) return null;
+
+            $identity = null;
             try {
+                $issuePlaceColumn = null;
                 $partyColumns = collect($connection->select(
                     'SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
                     ['GNR3', 'Party']
                 ))->pluck('COLUMN_NAME')->map(fn ($column) => strtolower($column));
                 $issuePlaceColumn = collect(['IDIssuePlaceRef', 'IssuePlaceRef', 'IDIssueRegionalDivisionRef', 'BirthIssuePlaceRef'])
                     ->first(fn ($column) => $partyColumns->contains(strtolower($column)));
+
+                $identityQuery = $connection->table('GNR3.Party as p')
+                    ->leftJoin('GNR3.RegionalDivision as birthPlace', 'birthPlace.RegionalDivisionID', '=', 'p.BirthPlaceRef')
+                    ->where('p.PartyID', $employee->PartyRef)
+                    ->select([
+                        'p.IDSerial as birth_certificate_serial',
+                        'birthPlace.Name as birth_place',
+                    ]);
+                if ($issuePlaceColumn) {
+                    $identityQuery->leftJoin('GNR3.RegionalDivision as issuePlace', 'issuePlace.RegionalDivisionID', '=', "p.{$issuePlaceColumn}")
+                        ->addSelect('issuePlace.Name as birth_issue_place');
+                } else {
+                    $identityQuery->addSelect('birthPlace.Name as birth_issue_place');
+                }
+                $identity = $identityQuery->first();
             } catch (\Throwable $e) {
-                // Older or restricted SQL Server accounts may not expose schema metadata.
+                // Identity fields are optional here; the employment date must remain available.
             }
 
-            $query = $connection->table('HCM3.Employee as e')
-                ->leftJoin('GNR3.Party as p', 'p.PartyID', '=', 'e.PartyRef')
-                ->leftJoin('GNR3.RegionalDivision as birthPlace', 'birthPlace.RegionalDivisionID', '=', 'p.BirthPlaceRef')
-                ->where('e.EmployeeID', $employeeId)
-                ->select([
-                    'e.EmploymentNumber', 'e.CreationDate', 'e.Status', 'e.DeathDate',
-                    'p.IDSerial as birth_certificate_serial',
-                    'issuePlace.Name as birth_issue_place',
-                ]);
-
-            if ($issuePlaceColumn) {
-                $query->leftJoin('GNR3.RegionalDivision as issuePlace', 'issuePlace.RegionalDivisionID', '=', "p.{$issuePlaceColumn}")
-                    ->addSelect('issuePlace.Title as birth_issue_place');
-            } else {
-                // BirthPlaceRef is the Gtarabar reference available in the current Party schema.
-                // Use it as the issue-place value when no dedicated issue-place column exists.
-                $query->addSelect('birthPlace.Name as birth_issue_place');
-            }
-
-            $employee = $query->first();
-
-            if (!$employee) return null;
-
-            $statute = DB::connection('gtarabar')
+            $statute = $employee->EmployeeID ? $connection
                 ->table('HCM3.EmployeeStatute')
-                ->where('EmployeeRef', $employeeId)
+                ->where('EmployeeRef', $employee->EmployeeID)
                 ->orderBy('EmployeeStatuteID', 'desc')
                 ->select('IssueDate', 'Number', 'Status', 'ExpiryDate')
-                ->first();
+                ->first() : null;
 
             return [
                 'employment_number'   => $employee->EmploymentNumber,
                 'employment_date'     => $employee->CreationDate,
-                'birth_certificate_serial' => $employee->birth_certificate_serial,
-                'birth_place'         => $employee->birth_place,
-                'birth_issue_place'   => $employee->birth_issue_place,
+                'birth_certificate_serial' => $identity?->birth_certificate_serial,
+                'birth_place'         => $identity?->birth_place,
+                'birth_issue_place'   => $identity?->birth_issue_place,
                 'last_statute_date'   => $statute?->IssueDate,
                 'last_statute_number' => $statute?->Number,
                 'is_active'           => $this->determineActiveStatus($employee, $statute),
             ];
         } catch (\Exception $e) {
-            Log::error("getEmploymentInfo({$employeeId}) failed: {$e->getMessage()}");
+            Log::error("getEmploymentInfo({$employeeId}, {$personnelCode}) failed: {$e->getMessage()}");
             return null;
         }
     }
