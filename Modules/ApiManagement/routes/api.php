@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\ApiManagement\App\Http\Controllers\ApiClientController;
 use Modules\ApiManagement\App\Http\Controllers\ExternalHrApiController;
+use Modules\WarehouseGtrabar\App\Http\Controllers\Api\ExternalStockController;
 
 Route::middleware(['api', 'auth:sanctum', 'permission:hr.manage'])
     ->prefix('api/v1/api-management')
@@ -24,4 +25,11 @@ Route::middleware(['api', 'auth:sanctum'])
             ->middleware('abilities:hr:hierarchy:read')->name('org-chart');
         Route::get('/attendance', [ExternalHrApiController::class, 'attendanceEmployees'])
             ->middleware('abilities:hr:attendance:read')->name('attendance.index');
+    });
+
+Route::middleware(['api', 'auth:sanctum', 'abilities:warehouse:stock:read'])
+    ->prefix('api/v1/external/warehouse')
+    ->name('external.warehouse.')
+    ->group(function () {
+        Route::get('/stock', [ExternalStockController::class, 'search'])->name('stock.search');
     });

@@ -18,6 +18,11 @@ class StockService
         return $this->stockRepository->getStockByStore($storeId, $search, $perPage);
     }
 
+    public function searchStockAcrossStores(string $search): array
+    {
+        return $this->stockRepository->searchStockAcrossStores($search);
+    }
+
     public function getStores()
     {
         return $this->stockRepository->getStores();

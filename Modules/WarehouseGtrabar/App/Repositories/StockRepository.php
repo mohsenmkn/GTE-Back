@@ -66,6 +66,43 @@ class StockRepository
         return $query->orderBy('p.Code')->paginate($perPage);
     }
 
+    /** Return matching parts and their non-zero stock in every warehouse. */
+    public function searchStockAcrossStores(string $search): array
+    {
+        return DB::connection('gtarabar')
+            ->table('LGS3.InventoryVoucherItem as ivi')
+            ->select([
+                'iv.StoreRef',
+                's.Code as StoreCode',
+                's.Name as StoreName',
+                'ivi.PartRef',
+                'p.Code as PartCode',
+                'p.Name as PartName',
+                'p.LatinName',
+                'p.TechnicalSpecification',
+                'p.PartType',
+                DB::raw('SUM(CASE WHEN ivs.Direction = 1 THEN ivi.MajorUnitQuantity WHEN ivs.Direction = 2 THEN -ivi.MajorUnitQuantity ELSE 0 END) as CurrentStock'),
+            ])
+            ->join('LGS3.InventoryVoucher as iv', 'iv.InventoryVoucherID', '=', 'ivi.InventoryVoucherRef')
+            ->join('LGS3.InventoryVoucherSpecification as ivs', 'ivs.InventoryVoucherSpecificationID', '=', 'iv.InventoryVoucherSpecificationRef')
+            ->join('LGS3.Store as s', 's.StoreID', '=', 'iv.StoreRef')
+            ->join('LGS3.Part as p', 'p.PartID', '=', 'ivi.PartRef')
+            ->where(function ($query) use ($search) {
+                $query->where('p.Code', 'like', "%{$search}%")
+                    ->orWhere('p.Name', 'like', "%{$search}%")
+                    ->orWhere('p.LatinName', 'like', "%{$search}%");
+            })
+            ->groupBy(
+                'iv.StoreRef', 's.Code', 's.Name', 'ivi.PartRef',
+                'p.Code', 'p.Name', 'p.LatinName', 'p.TechnicalSpecification', 'p.PartType'
+            )
+            ->havingRaw('SUM(CASE WHEN ivs.Direction = 1 THEN ivi.MajorUnitQuantity WHEN ivs.Direction = 2 THEN -ivi.MajorUnitQuantity ELSE 0 END) <> 0')
+            ->orderBy('p.Code')
+            ->orderBy('s.Code')
+            ->get()
+            ->all();
+    }
+
     /**
      * دریافت لیست انبارها
      */

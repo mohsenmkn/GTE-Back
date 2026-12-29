@@ -36,7 +36,7 @@ class ApiClientController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'regex:/^[\p{L}\p{M}\p{N} ._\-\x{200c}]+$/u'],
             'abilities' => ['required', 'array', 'min:1'],
-            'abilities.*' => ['required', 'string', Rule::in(['hr:employees:read', 'hr:hierarchy:read', 'hr:attendance:read'])],
+            'abilities.*' => ['required', 'string', Rule::in(['hr:employees:read', 'hr:hierarchy:read', 'hr:attendance:read', 'warehouse:stock:read'])],
             'unit_ids' => [Rule::requiredIf(fn () => is_array($request->input('abilities')) && in_array('hr:attendance:read', $request->input('abilities'), true)), 'array', 'min:1'],
             'unit_ids.*' => ['required', 'integer', 'distinct', 'min:1'],
             'expires_at' => ['nullable', 'date', 'after:now'],
