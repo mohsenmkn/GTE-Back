@@ -25,6 +25,8 @@ class EmployeeArchiveController extends Controller
         'medical_pre_employment', 'medical_periodic', 'medical_job_change',
         'medical_sick_leave', 'medical_psychological', 'employment_contract', 'criminal_record_clearance',
         'addiction_clearance', 'other',
+        'misc_promotion_letter', 'misc_demotion_letter', 'misc_disciplinary_committee_letter',
+        'misc_salary_deduction_letter', 'misc_sports_mission_letter', 'misc_mission_work_report', 'misc_other',
     ];
 
     public function employees(Request $request): JsonResponse
@@ -195,7 +197,7 @@ class EmployeeArchiveController extends Controller
         EmployeePosition::where('user_id', $user)->firstOrFail();
         $data = $request->validate([
             'document_type' => 'required|in:' . implode(',', self::DOCUMENT_TYPES),
-            'contract_year' => 'required_if:document_type,employment_contract|nullable|integer|min:1|max:100',
+            'contract_year' => 'nullable|integer|min:1|max:100',
             'relative_id' => 'nullable|integer|exists:employee_relatives,id',
             'file' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'document_date' => 'nullable|date',
@@ -208,7 +210,7 @@ class EmployeeArchiveController extends Controller
             abort_if($data['document_type'] === 'employment_contract', 422, 'قرارداد باید به پرونده اصلی پرسنل متصل باشد.');
             EmployeeRelative::where('user_id', $user)->findOrFail($data['relative_id']);
         }
-        if ($data['document_type'] === 'employment_contract') {
+        if ($data['document_type'] === 'employment_contract' && !empty($data['contract_year'])) {
             $position = EmployeePosition::where('user_id', $user)->firstOrFail();
             $employment = app(EmployeeService::class)->getEmploymentInfo($position->gt_employee_id, (string) $position->personnel_code);
             $expectedYears = $this->expectedContractYears($employment['employment_date'] ?? null);
